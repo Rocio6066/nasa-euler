@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Misión NASA 1962 · Método de Euler</title>
+<meta name="description" content="Simulador del despegue vertical de un cohete: Euler, Heun, RK4 vs solución analítica.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Métodos Numéricos · UMSA</p>
+    <h1>Misión espacial NASA 1962 <span>El método de Euler</span></h1>
+    <p class="lead">Despegue vertical de un cohete experimental: Euler vs. solución analítica (con Heun y RK4 como ampliación).</p>
+    <dl class="card id">
+      <div><dt>Estudiante</dt><dd>Rocío Condori Quispe</dd></div>
+      <div><dt>C.I. / Registro</dt><dd>11060775</dd></div>
+      <div><dt>Docente</dt><dd>Lic. Brígida Alexandra Carvajal</dd></div>
+      <div><dt>Carrera / Mención</dt><dd>Informática — Desarrollo de Software e Innovación Tecnológica</dd></div>
+      <div><dt>Gestión</dt><dd>2026</dd></div>
+    </dl>
+  </div>
+</header>
+
+<nav class="nav"><div class="wrap">
+  <a href="#contexto">1 · Contexto</a><a href="#modelo">2 · Modelo</a><a href="#simulador">3 · Simulador</a><a href="#comparacion">4 · Comparación</a><a href="#conclusiones">5 · Conclusiones</a>
+  <button id="theme" class="btn ghost" aria-label="Cambiar tema">◐ Tema</button>
+</div></nav>
+
+<main class="wrap">
+<section id="contexto">
+  <h2>1 · Contexto y problema (NASA 1962)</h2>
+  <div class="grid2">
+    <article class="card">
+      <h3>Contexto histórico</h3>
+      <p>En 1962, antes de que las computadoras electrónicas fueran de plena confianza, los cálculos de trayectoria se verificaban a mano y con calculadoras mecánicas. La película <em>Talentos ocultos</em> (<em>Hidden Figures</em>) recuerda a las matemáticas de la NASA —como Katherine Johnson— que comprobaban esos resultados, y en la que aparece el método de Euler como forma de avanzar paso a paso una trayectoria.</p>
+      <h3>Planteamiento</h3>
+      <p>Un cohete experimental despega verticalmente con empuje constante <var>T</var>. Se quiere conocer su velocidad <var>v(t)</var> y altura <var>y(t)</var> durante los primeros 20 s, y comprobar con qué paso <var>h</var> el método de Euler reproduce la solución exacta dentro de las tolerancias: error en velocidad &lt; 0.5 m/s y en altura &lt; 5 m.</p>
+      <p class="note">⚠ Los parámetros son <b>ficticios y didácticos</b>; no corresponden a ningún cohete real de la NASA.</p>
+    </article>
+    <article class="card">
+      <h3>Supuestos físicos</h3>
+      <ul>
+        <li>Movimiento vertical en una dimensión (eje <var>y</var> hacia arriba).</li>
+        <li>Masa <var>m</var> constante (se ignora el consumo de combustible).</li>
+        <li>Empuje <var>T</var> constante durante todo el intervalo.</li>
+        <li>Gravedad <var>g</var> constante (sin variación con la altura).</li>
+        <li>Resistencia del aire lineal en la velocidad: <var>F<sub>r</sub> = k·v</var>.</li>
+        <li>Se ignora el contacto con el suelo, la rotación terrestre y el viento.</li>
+      </ul>
+    </article>
+  </div>
+  <article class="card">
+    <h3>Las 5 preguntas de reflexión</h3>
+    <ol>
+      <li>¿Qué diferencia hay entre Euler y la solución analítica a los 20 s con h = 2 s?</li>
+      <li>¿Cómo cambia el error al reducir h? ¿Qué orden de convergencia se observa?</li>
+      <li>¿Qué paso h mínimo/máximo cumple los umbrales de precisión (0.5 m/s y 5 m)?</li>
+      <li>¿Por qué era valioso verificar numéricamente los cálculos en 1962 y qué papel juega la solución analítica?</li>
+      <li>¿Qué limitaciones físicas tiene este modelo?</li>
+    </ol>
+    <p class="muted">Respuestas en la sección 5 (calculadas con los parámetros del simulador).</p>
+  </article>
+</section>
+
+<section id="modelo">
+  <h2>2 · Modelo matemático y solución analítica</h2>
+  <div class="grid2">
+    <article class="card">
+      <h3>Variables y parámetros</h3>
+      <table class="tbl small"><tr><th>Símbolo</th><th>Significado</th><th>Unidad</th><th>Valor base</th></tr>
+        <tr><td><var>t</var></td><td>Tiempo</td><td>s</td><td>0 – 20</td></tr>
+        <tr><td><var>v(t)</var></td><td>Velocidad vertical</td><td>m/s</td><td>—</td></tr>
+        <tr><td><var>y(t)</var></td><td>Altura</td><td>m</td><td>—</td></tr>
+        <tr><td><var>m</var></td><td>Masa</td><td>kg</td><td>1000</td></tr>
+        <tr><td><var>T</var></td><td>Empuje</td><td>N</td><td>15000</td></tr>
+        <tr><td><var>g</var></td><td>Gravedad</td><td>m/s²</td><td>9.81</td></tr>
+        <tr><td><var>k</var></td><td>Coef. de arrastre</td><td>kg/s</td><td>50</td></tr>
+        <tr><td><var>v(0), y(0)</var></td><td>Condiciones iniciales</td><td>m/s, m</td><td>0, 0</td></tr>
+      </table>
+    </article>
+    <article class="card">
+      <h3>Sistema de EDOs de primer orden</h3>
+      <div class="eq">dv/dt = T/m − g − (k/m)·v</div>
+      <div class="eq">dy/dt = v</div>
+      <div class="eq">v(0) = 0,&nbsp; y(0) = 0</div>
+      <p>Euler: <var>v<sub>n+1</sub> = v<sub>n</sub> + h·f(v<sub>n</sub>)</var>, &nbsp;<var>y<sub>n+1</sub> = y<sub>n</sub> + h·v<sub>n</sub></var>.<br>
+      Heun (orden 2) promedia dos pendientes; RK4 (orden 4) usa cuatro.</p>
+    </article>
+  </div>
+  <article class="card">
+    <h3>Deducción de la solución analítica</h3>
+    <p>Sean <var>a = T/m − g</var> y <var>c = k/m</var>. La ecuación queda lineal: <b>v′ + c·v = a</b>.</p>
+    <ol>
+      <li>Factor integrante <var>e<sup>ct</sup></var>: &nbsp;(<var>v·e<sup>ct</sup></var>)′ = <var>a·e<sup>ct</sup></var>.</li>
+      <li>Integrando: <var>v·e<sup>ct</sup> = (a/c)·e<sup>ct</sup> + C</var>; con <var>v(0)=v₀</var> → <var>C = v₀ − a/c</var>.</li>
+    </ol>
+    <div class="eq">v(t) = a/c + (v₀ − a/c)·e<sup>−ct</sup></div>
+    <p>Integrando <var>y′ = v</var> con <var>y(0)=y₀</var>:</p>
+    <div class="eq">y(t) = y₀ + (a/c)·t + (v₀ − a/c)·(1 − e<sup>−ct</sup>)/c</div>
+    <p class="muted">Caso <var>k = 0</var>: <var>v = v₀ + a·t</var>, <var>y = y₀ + v₀·t + a·t²/2</var>.</p>
+    <h3>Comprobación por sustitución</h3>
+    <p><var>v′ = −c(v₀ − a/c)e<sup>−ct</sup></var> y <var>a − c·v = a − a − c(v₀ − a/c)e<sup>−ct</sup></var>: ambos lados coinciden ✔. Además <var>y′ = a/c + (v₀ − a/c)e<sup>−ct</sup> = v</var> ✔, y <var>v(0)=v₀</var>, <var>y(0)=y₀</var> ✔.</p>
+    <div id="evalbox" class="result"></div>
+  </article>
+</section>
+
+<section id="simulador">
+  <h2>3 · Simulador interactivo</h2>
+  <article class="card">
+    <div id="fields" class="fields"></div>
+    <div class="row">
+      <span class="muted">Paso rápido:</span>
+      <div id="quick" class="chips"></div>
+    </div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="chk-heun"> Comparar Heun</label>
+      <label class="chk"><input type="checkbox" id="chk-rk4"> Comparar RK4</label>
+      <button id="reset" class="btn ghost">Restablecer valores</button>
+    </div>
+    <div id="errors" class="alert err" hidden></div>
+    <div id="warn" class="alert warn" hidden></div>
+  </article>
+</section>
+
+<section id="comparacion">
+  <h2>4 · Comparación, gráficas y errores</h2>
+  <div class="grid2">
+    <article class="card"><h3>Velocidad v(t)</h3><canvas id="cv-v" height="300"></canvas></article>
+    <article class="card"><h3>Altura y(t)</h3><canvas id="cv-y" height="300"></canvas></article>
+  </div>
+  <article class="card">
+    <h3>Valores en t = 2, 4, 10 y 20 s</h3>
+    <p class="muted">Se muestran los instantes que coinciden con un paso (t múltiplo de h y t ≤ t<sub>fin</sub>). Error relativo: «No aplica» si el valor exacto es 0.</p>
+    <div class="scroll" id="keytbl"></div>
+  </article>
+  <article class="card">
+    <h3>Efecto de reducir h en t = 20 s</h3>
+    <p class="muted">Umbrales: |error v| &lt; 0.5 m/s y |error y| &lt; 5 m (con los parámetros actuales).</p>
+    <div class="scroll" id="study"></div>
+  </article>
+  <article class="card">
+    <h3>Tabla por iteraciones</h3>
+    <div class="row"><label>Método: <select id="iter-method"><option value="euler">Euler</option><option value="heun">Heun</option><option value="rk4">RK4</option></select></label></div>
+    <div class="scroll tall" id="iter"></div>
+  </article>
+</section>
+
+<section id="conclusiones">
+  <h2>5 · Conclusiones y reflexión</h2>
+  <article class="card" id="concl"></article>
+</section>
+</main>
+
+<footer><div class="wrap">Rocío Condori Quispe · C.I. 11060775 · Métodos Numéricos · UMSA · 2026 — parámetros didácticos, no reales.</div></footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
